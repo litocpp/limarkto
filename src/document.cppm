@@ -148,7 +148,7 @@ public:
     auto node(NodeHandle handle) const [[clang::lifetimebound]] -> Option<ref<Node>> {
         if (handle.owner_ != identity_.as_ptr().as_raw_ptr() || handle.id_.index >= nodes_.len())
             return None();
-        return Some(ref<Node>::from_raw_parts(rstd::addressof(nodes_[handle.id_.index])));
+        return Some(ref<Node>::from_ref(nodes_[handle.id_.index]));
     }
     auto text(SourceSpan span) const [[clang::lifetimebound]] -> Option<ref<str>> {
         if (span.begin > span.end) return None();

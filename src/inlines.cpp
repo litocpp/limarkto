@@ -22,10 +22,10 @@ auto Parser::unicode_punctuation(rstd::Char cp) -> bool {
         u16 p[] { u16('P') }, s[] { u16('S') };
         punctuation_ = Some(
             PunctuationProperties { liunicode::property(liunicode::PropertyGroup::GeneralCategory,
-                                                        slice<u16>::from_raw_parts(p, usize(1)))
+                                                        slice<u16>::from_array(p))
                                         .unwrap(),
                                     liunicode::property(liunicode::PropertyGroup::GeneralCategory,
-                                                        slice<u16>::from_raw_parts(s, usize(1)))
+                                                        slice<u16>::from_array(s))
                                         .unwrap() });
     }
     return punctuation_->punctuation.contains(value) || punctuation_->symbol.contains(value);
@@ -486,7 +486,7 @@ void Parser::emphasis(NodeId parent) {
     }
     Vec<usize> openers;
     for (usize i {}; i < delimiters_.len() && tick(); ++i) {
-        auto& closer = delimiters_[i];
+        auto closer = delimiters_[i];
         if (get(closer.node).parent.is_none() || *get(closer.node).parent != parent) continue;
         while (closer.closes && closer.length && tick()) {
             Option<usize> match;
@@ -502,16 +502,17 @@ void Parser::emphasis(NodeId parent) {
                 break;
             }
             if (match.is_none()) break;
-            auto& opener         = delimiters_[openers[*match]];
-            auto  count          = opener.length >= 2 && closer.length >= 2 ? Offset(2) : Offset(1);
-            auto  opening        = get(opener.node).span.end - usize(count);
-            auto  closing        = get(closer.node).span.begin + usize(count);
-            auto  id             = add(opener.character == '~' ? NodeKind::Strikethrough
+            auto       opener_index = openers[*match];
+            const auto opener       = delimiters_[opener_index];
+            auto       count     = opener.length >= 2 && closer.length >= 2 ? Offset(2) : Offset(1);
+            auto       opening   = get(opener.node).span.end - usize(count);
+            auto       closing   = get(closer.node).span.begin + usize(count);
+            auto       id        = add(opener.character == '~' ? NodeKind::Strikethrough
                                        : count == 2            ? NodeKind::Strong
                                                                : NodeKind::Emphasis,
                                        { opening, closing },
                                        parent);
-            auto  siblings       = rstd::move(get(parent).children);
+            auto       siblings  = rstd::move(get(parent).children);
             get(parent).children = Vec<NodeId> {};
             bool collecting {};
             for (auto child : siblings) {
@@ -530,8 +531,9 @@ void Parser::emphasis(NodeId parent) {
                 } else
                     get(parent).children.push(NodeId(child));
             }
-            opener.length -= count;
             closer.length -= count;
+            delimiters_[opener_index].length -= count;
+            delimiters_[i].length = closer.length;
             get(opener.node).span.end -= usize(count);
             get(closer.node).span.begin += usize(count);
             get(opener.node).literal = String::make(
@@ -539,7 +541,7 @@ void Parser::emphasis(NodeId parent) {
             get(closer.node).literal = String::make(
                 source()->get(get(closer.node).span.begin, get(closer.node).span.end).unwrap());
             while (openers.len() > *match + usize(1)) (void)openers.pop();
-            if (! opener.length) (void)openers.pop();
+            if (opener.length == count) (void)openers.pop();
         }
         if (closer.opens && closer.length) openers.push(usize(i));
     }

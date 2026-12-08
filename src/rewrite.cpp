@@ -49,8 +49,7 @@ auto Document::rewrite_images(slice<ImageReplacement> replacements, usize max_ou
         if (rstd::str_::from_utf8(replacement.destination.as_str().as_bytes()).is_err() ||
             replacement.destination.as_str()->contains("\0"_str))
             return Err(RewriteError::InvalidTarget(replacement_index));
-        targets[index] =
-            Some(ref<String>::from_raw_parts(rstd::addressof(replacement.destination)));
+        targets[index] = Some(ref<String>::from_ref(replacement.destination));
     }
     RewriteResult result;
     usize         copied {};

@@ -14,30 +14,36 @@ static constexpr Entity entities[] = {
 #include "entities.inc"
 };
 
-static auto entity_compare(ref<str> text, const char* other) -> int {
-    auto   length = text.len().to_primitive();
-    Offset i {};
-    for (; i < length && other[i]; ++i) {
-        if (byte(text, i) < static_cast<unsigned char>(other[i])) return -1;
-        if (byte(text, i) > static_cast<unsigned char>(other[i])) return 1;
+static auto entity_name(const Entity& entity) -> ref<str> {
+    // The generated table stores the names as NUL-terminated literals.
+    [[unsafe]] { return rstd::ffi::CStr::from_ptr(entity.name).to_str().unwrap(); }
+}
+static auto entity_compare(ref<str> name, ref<str> candidate) -> int {
+    for (usize i {}; i < rstd::cmp::min(name.len(), candidate.len()); ++i) {
+        if (name[i] != candidate[i]) return name[i] < candidate[i] ? -1 : 1;
     }
-    return i < length ? 1 : other[i] ? -1 : 0;
+    return name.len() < candidate.len() ? -1 : name.len() != candidate.len();
 }
 static auto named_entity(ref<str> name) -> Option<ref<str>> {
-    Offset low {}, high = sizeof(entities) / sizeof(Entity);
+    auto  rows = slice<Entity>::from_array(entities);
+    usize low {}, high = rows.len();
     while (low < high) {
-        auto middle = low + (high - low) / 2;
-        auto order  = entity_compare(name, entities[middle].name);
+        auto        middle = low + (high - low) / usize(2);
+        const auto& row    = rows[middle];
+        auto        order  = entity_compare(name, entity_name(row));
         if (order < 0)
             high = middle;
         else if (order > 0)
-            low = middle + 1;
+            low = middle + usize(1);
         else {
-            Offset length {};
-            while (entities[middle].bytes[length]) ++length;
-            auto bytes = slice<u8>::from_raw_parts(
-                reinterpret_cast<const rstd::byte*>(entities[middle].bytes), usize(length));
-            return Some(rstd::str_::from_utf8_unchecked(bytes));
+            auto  encoded = slice<unsigned char>::from_array(row.bytes);
+            usize length {};
+            while (length < encoded.len() && encoded[length] != 0) ++length;
+            [[unsafe]] {
+                auto bytes = slice<u8>::from_raw_parts(
+                    reinterpret_cast<const rstd::byte*>(encoded.as_raw_ptr()), length);
+                return rstd::str_::from_utf8(bytes).ok();
+            }
         }
     }
     return None();
