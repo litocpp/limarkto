@@ -57,3 +57,58 @@ TEST(Math, UnclosedInlineAndMismatchedRunsRemainText) {
     EXPECT_EQ(count_kind(doc, limarkto::NodeKind::InlineMath), 1u);
     EXPECT_EQ(count_kind(doc, limarkto::NodeKind::Math), 0u);
 }
+TEST(Math, TexFencesRetainLiteralSpansAndStreamingState) {
+    auto doc  = parse_math("Before\n\\[  \n\\alpha = \\frac{1}{2}\n\\]\nAfter\n\n\\[\nx\n$$"_str);
+    auto root = doc.node(doc.root()).unwrap();
+    ASSERT_EQ(root->children.len(), usize(4));
+    auto math = doc.node(doc.handle(root->children[usize(1)])).unwrap();
+    EXPECT_EQ(math->kind, limarkto::NodeKind::Math);
+    EXPECT_EQ(math->literal.as_str(), "\\alpha = \\frac{1}{2}"_str);
+    EXPECT_EQ(doc.text(math->span).unwrap(), "\\[  \n\\alpha = \\frac{1}{2}\n\\]"_str);
+    EXPECT_TRUE(math->closed);
+    auto pending = doc.node(doc.handle(root->children[usize(3)])).unwrap();
+    EXPECT_EQ(pending->kind, limarkto::NodeKind::Math);
+    EXPECT_EQ(pending->literal.as_str(), "x\n$$"_str);
+    EXPECT_FALSE(pending->closed);
+}
+TEST(Math, TexPairsPreserveEscapesAndDoNotParseMarkdownInside) {
+    auto doc = parse_math("中文 \\(x_1 &amp; [a](b) \\\\) \\beta\\) and \\[a+b\\] end"_str);
+    EXPECT_EQ(count_kind(doc, limarkto::NodeKind::InlineMath), 1u);
+    EXPECT_EQ(count_kind(doc, limarkto::NodeKind::Math), 1u);
+    EXPECT_EQ(count_kind(doc, limarkto::NodeKind::Link), 0u);
+    for (usize i {}; i < doc.node_count(); ++i) {
+        auto node = doc.node(doc.handle({ i })).unwrap();
+        if (node->kind == limarkto::NodeKind::InlineMath) {
+            EXPECT_EQ(node->literal.as_str(), "x_1 &amp; [a](b) \\\\) \\beta"_str);
+            EXPECT_EQ(doc.text(node->span).unwrap(), "\\(x_1 &amp; [a](b) \\\\) \\beta\\)"_str);
+        }
+        if (node->kind == limarkto::NodeKind::Math) {
+            EXPECT_EQ(node->literal.as_str(), "a+b"_str);
+            EXPECT_EQ(doc.text(node->span).unwrap(), "\\[a+b\\]"_str);
+        }
+    }
+}
+TEST(Math, TexClosingDelimiterKeepsBothSidesOfTheLine) {
+    auto doc  = parse_math("\\[\na \\\\] + b\\]。下文\nmore"_str);
+    auto root = doc.node(doc.root()).unwrap();
+    ASSERT_EQ(root->children.len(), usize(2));
+    auto math = doc.node(doc.handle(root->children[usize(0)])).unwrap();
+    EXPECT_EQ(math->literal.as_str(), "a \\\\] + b"_str);
+    EXPECT_EQ(doc.text(math->span).unwrap(), "\\[\na \\\\] + b\\]"_str);
+    EXPECT_TRUE(math->closed);
+    auto next = doc.node(doc.handle(root->children[usize(1)])).unwrap();
+    EXPECT_EQ(doc.text(next->span).unwrap(), "。下文\nmore"_str);
+}
+TEST(Math, TexDelimitersRespectExtensionsCodeAndContainers) {
+    auto plain = limarkto::parse(String::make("\\(x\\)\n\\[\ny\n\\]"_str)).unwrap();
+    EXPECT_EQ(count_kind(plain, limarkto::NodeKind::InlineMath), 0u);
+    EXPECT_EQ(count_kind(plain, limarkto::NodeKind::Math), 0u);
+    auto escaped =
+        parse_math("`\\(x\\)` \\\\(x\\\\) \\\\[x\\\\] \\(open\\]\n\n~~~\n\\[\ny\n\\]\n~~~"_str);
+    EXPECT_EQ(count_kind(escaped, limarkto::NodeKind::InlineMath), 0u);
+    EXPECT_EQ(count_kind(escaped, limarkto::NodeKind::Math), 0u);
+    auto doc = parse_math("> \\[\n> x\n> \\]\n> next\ncontinued\n\n- \\(y\\)"_str);
+    EXPECT_EQ(count_kind(doc, limarkto::NodeKind::Math), 1u);
+    EXPECT_EQ(count_kind(doc, limarkto::NodeKind::InlineMath), 1u);
+    EXPECT_EQ(count_kind(doc, limarkto::NodeKind::SoftBreak), 1u);
+}

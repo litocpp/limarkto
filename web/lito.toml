@@ -22,7 +22,7 @@ strip = true
 [dependencies]
 limarkto = "0.1.0"
 rstd-serde = "0.1.9"
-rstd-serde-macro = "0.1.9"
+rstd-macro = "0.1.18"
 wasmto-serde = "0.1.0"
 wasmto-serde-json = "0.1.0"
 wasmto = "0.1.0"

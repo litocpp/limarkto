@@ -55,10 +55,31 @@ static auto fence(ref<str> text) -> Offset {
     return count;
 }
 static auto math_fence(ref<str> text) -> Offset {
+    if (text->starts_with("\\["_str) && text->trim_ascii() == "\\["_str) return 2;
     Offset count {};
     while (byte(text, count) == '$') ++count;
     if (count < 2 || cut(text, count, text.len().to_primitive())->contains("$"_str)) return 0;
     return count;
+}
+struct FenceClose {
+    Offset begin, end;
+};
+static auto
+fence_close(ref<str> text, unsigned indent, unsigned delimiter, Offset width, ScanBudget& budget)
+    -> Option<FenceClose> {
+    auto end = text.len().to_primitive();
+    if (delimiter == '\\') {
+        auto close = tex_close(text, 0, end, ']', budget);
+        if (! close) return None();
+        auto after = *close + 2;
+        return Some(
+            FenceClose { *close, cut(text, after, end)->trim_ascii().is_empty() ? end : after });
+    }
+    if (indent >= 4) return None();
+    Offset count {};
+    while (byte(text, count) == delimiter) ++count;
+    if (count < width || ! cut(text, count, end)->trim_ascii().is_empty()) return None();
+    return Some(FenceClose { 0, end });
 }
 static auto heading(ref<str> text) -> unsigned {
     unsigned level {};
@@ -187,56 +208,42 @@ void Parser::blocks(Vec<Line> lines, NodeId parent, usize depth) {
                 continue;
             }
         }
-        auto opening = indent < 4 ? fence(text) : 0;
         auto math    = document_.options_.extensions.math && indent < 4 ? math_fence(text) : 0;
-        if (math) {
-            auto node        = add(NodeKind::Math, span, parent);
-            get(node).info   = decode(cut(text, math, text.len().to_primitive())->trim_ascii());
-            get(node).closed = false;
-            Vec<Line> body;
-            ++i;
-            while (i < lines.len() && ! lines[i].lazy && tick()) {
-                auto   next  = strip(lines[i], indentation(lines[i]));
-                auto   value = cut(source(), next.begin, next.end);
-                Offset count {};
-                while (byte(value, count) == '$') ++count;
-                if (indentation(lines[i]) < 4 && count >= math &&
-                    cut(value, count, value.len().to_primitive())->trim_ascii().is_empty()) {
-                    get(node).closed   = true;
-                    get(node).span.end = usize(lines[i++].end);
-                    break;
-                }
-                body.push(strip(lines[i], indent));
-                get(node).span.end = usize(lines[i++].end);
-            }
-            get(node).literal = literal_text(mapped(body.as_slice()).text.as_str());
-            continue;
-        }
+        auto opening = math ? math : (indent < 4 ? fence(text) : 0);
         if (opening) {
-            auto node           = add(NodeKind::CodeBlock, span, parent);
+            auto node           = add(math ? NodeKind::Math : NodeKind::CodeBlock, span, parent);
             auto info           = cut(text, opening, text.len().to_primitive())->trim_ascii();
             get(node).info      = decode(info);
             get(node).closed    = false;
             auto      delimiter = byte(text, 0);
             Vec<Line> body;
             ++i;
-            while (i < lines.len() && tick()) {
-                auto   next  = strip(lines[i], indentation(lines[i]));
-                auto   value = cut(source(), next.begin, next.end);
-                Offset count {};
-                while (byte(value, count) == delimiter) ++count;
-                if (indentation(lines[i]) < 4 && count >= opening &&
-                    cut(value, count, value.len().to_primitive())->trim_ascii().is_empty()) {
-                    get(node).span.end = usize(lines[i++].end);
+            while (i < lines.len() && (! math || ! lines[i].lazy) && tick()) {
+                auto next_indent = indentation(lines[i]);
+                auto next        = strip(lines[i], next_indent);
+                auto value       = cut(source(), next.begin, next.end);
+                auto close       = fence_close(value, next_indent, delimiter, opening, budget_);
+                auto content     = strip(lines[i], indent);
+                if (close) {
+                    if (close->begin) {
+                        content.end = next.begin + close->begin;
+                        body.push(Line(content));
+                    }
+                    auto after         = next.begin + close->end;
+                    get(node).span.end = usize(after);
                     get(node).closed   = true;
+                    if (after < next.end)
+                        lines[i] = Line { after, next.end, next.next };
+                    else
+                        ++i;
                     break;
                 }
-                auto content = strip(lines[i], indent);
                 body.push(Line(content));
                 get(node).span.end = usize(lines[i++].end);
             }
             auto content      = mapped(body.as_slice());
             get(node).literal = literal_text(content.text.as_str());
+            if (math) continue;
             if (! body.is_empty()) get(node).literal.push_ascii('\n');
             for (auto value : body)
                 get(node).content_spans.push(SourceSpan { usize(value.begin), usize(value.end) });
@@ -301,14 +308,10 @@ void Parser::blocks(Vec<Line> lines, NodeId parent, usize depth) {
                     auto stripped       = strip(content, content_indent);
                     auto inline_text    = cut(source(), stripped.begin, stripped.end);
                     if (quote_fence) {
-                        Offset count {};
-                        while (byte(inline_text, count) == quote_delimiter) ++count;
-                        if (content_indent < 4 && count >= quote_fence &&
-                            cut(inline_text, count, inline_text.len().to_primitive())
-                                ->trim_ascii()
-                                .is_empty())
-                            quote_fence = 0;
-                        lazy = false;
+                        auto close = fence_close(
+                            inline_text, content_indent, quote_delimiter, quote_fence, budget_);
+                        if (close) quote_fence = 0;
+                        lazy = close && close->end < inline_text.len().to_primitive();
                     } else {
                         quote_fence = content_indent < 4 ? fence(inline_text) : 0;
                         if (! quote_fence && content_indent < 4 &&

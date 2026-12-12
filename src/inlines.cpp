@@ -150,9 +150,25 @@ void Parser::inlines(NodeId            parent,
         auto id         = add(NodeKind::Text, content.span(first, last), parent);
         get(id).literal = decode(cut(text, first, last));
     };
+    bool missing_paren {}, missing_bracket {};
     for (auto at = begin; at < end && tick();) {
         auto c = byte(text, at);
         if (c == '\\' && at + 1 < end && punctuation(byte(text, at + 1))) {
+            auto open = byte(text, at + 1);
+            if (document_.options_.extensions.math &&
+                ((open == '(' && ! missing_paren) || (open == '[' && ! missing_bracket))) {
+                auto display = open == '[';
+                auto close   = tex_close(text, at + 2, end, display ? ']' : ')', budget_);
+                if (close) {
+                    literal(copied, at);
+                    auto kind       = display ? NodeKind::Math : NodeKind::InlineMath;
+                    auto id         = add(kind, content.span(at, *close + 2), parent);
+                    get(id).literal = literal_text(cut(text, at + 2, *close));
+                    at = copied = *close + 2;
+                    continue;
+                }
+                (display ? missing_bracket : missing_paren) = true;
+            }
             at += 2;
             continue;
         }

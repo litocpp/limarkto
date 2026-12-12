@@ -40,6 +40,17 @@ inline auto ascii_letter(unsigned value) -> bool {
 inline auto digit(unsigned value) -> bool {
     return value >= '0' && value <= '9';
 }
+inline auto
+tex_close(ref<str> text, Offset from, Offset end, unsigned delimiter, ScanBudget& budget)
+    -> Option<Offset> {
+    for (auto i = from; i + 1 < end && budget.consume(); ++i) {
+        if (byte(text, i) != '\\') continue;
+        auto next = byte(text, i + 1);
+        if (next == delimiter) return Some(i);
+        if (next == '\\') ++i;
+    }
+    return None();
+}
 auto decode(ref<str> text) -> String;
 auto literal_text(ref<str> text) -> String;
 auto normalize_label(ref<str> text) -> String;
