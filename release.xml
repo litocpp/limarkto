@@ -1,3 +1,11 @@
+<release version="0.1.2" date="2026-12-13">
+  <description>
+    <ul>
+      <li>Recognize TeX delimiters \(…\) and \[…\] for inline and display math.</li>
+      <li>Preserve literal math content and track unclosed display math blocks.</li>
+    </ul>
+  </description>
+</release>
 <release version="0.1.1" date="2026-11-23">
   <description>
     <ul>
