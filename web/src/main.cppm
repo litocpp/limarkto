@@ -21,15 +21,11 @@ auto error_code(const ParseError& error) -> ErrorCode {
     if (error.is_ExpansionLimit()) return ErrorCode::ExpansionLimit;
     return ErrorCode::WorkLimit;
 }
-[[pmacro::attr("wasmto::bindgen",
-               export_name("limarkto_schema_version"),
-               js_name("schemaVersion"))]]
+[[wasmto::bindgen(export_name("limarkto_schema_version"), js_name("schemaVersion"))]]
 auto schema_version() -> u32 {
     return u32(1);
 }
-[[pmacro::attr("wasmto::bindgen",
-               export_name("limarkto_package_version"),
-               js_name("packageVersion"))]]
+[[wasmto::bindgen(export_name("limarkto_package_version"), js_name("packageVersion"))]]
 auto package_version() -> String {
     return String::make("0.1.0"_str);
 }
@@ -137,7 +133,7 @@ auto parse_snapshot(wasmto::JsString input, Options config) -> Output {
     }
     return Ok(rstd::move(snapshot));
 }
-[[pmacro::attr("wasmto::bindgen", serde, export_name("limarkto_parse"), js_name("parse"))]]
+[[wasmto::bindgen(serde, export_name("limarkto_parse"), js_name("parse"))]]
 auto parse(wasmto::JsString source, Options options) -> wasmto::serde::Batch<Output> {
     return { parse_snapshot(rstd::move(source), options),
              { 16, 3000000 },
