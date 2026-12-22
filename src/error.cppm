@@ -71,8 +71,7 @@ struct Impl<fmt::Display, limarkto::ParseError> : ImplBase<limarkto::ParseError>
 template<>
 struct Impl<fmt::Debug, limarkto::ParseError> : Impl<fmt::Display, limarkto::ParseError> {};
 template<>
-struct Impl<error::Error, limarkto::ParseError>
-    : DefaultInImpl<error::Error, limarkto::ParseError> {
+struct Impl<error::Error, limarkto::ParseError> : ImplBase<limarkto::ParseError> {
     auto source() const noexcept -> Option<error::ErrorRef> {
         RSTD_MATCH(this->self()) {
             RSTD_CASE(InvalidInput, cause) {
@@ -129,6 +128,5 @@ struct Impl<fmt::Display, limarkto::RewriteError> : ImplBase<limarkto::RewriteEr
 template<>
 struct Impl<fmt::Debug, limarkto::RewriteError> : Impl<fmt::Display, limarkto::RewriteError> {};
 template<>
-struct Impl<error::Error, limarkto::RewriteError>
-    : DefaultInImpl<error::Error, limarkto::RewriteError> {};
+struct Impl<error::Error, limarkto::RewriteError> {};
 } // namespace rstd
