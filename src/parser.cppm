@@ -33,17 +33,18 @@ class Parser {
         Vec<TableAlignment> alignments;
     };
     Option<PreparedTable> next_table_;
-    auto                  source() const -> ref<str> { return document_.source(); }
+    auto                  source() const noexcept -> ref<str> { return document_.source(); }
     [[safety::not_invalidating]]
-    auto get(NodeId id) [[clang::lifetimebound]] -> Node& {
+    auto get(NodeId id) noexcept(! rstd::panic_::can_unwind) [[clang::lifetimebound]] -> Node& {
         return document_.nodes_[id.index];
     }
-    auto tick(Offset amount = 1) -> bool;
-    auto add(NodeKind kind, SourceSpan span, NodeId parent) -> NodeId;
+    auto tick(Offset amount = 1) noexcept(! rstd::panic_::can_unwind) -> bool;
+    auto add(NodeKind kind, SourceSpan span, NodeId parent) noexcept(! rstd::panic_::can_unwind)
+        -> NodeId;
     auto mapped(slice<Line> lines) -> MappedText;
-    auto trim(Line line) const -> Line;
-    auto indentation(Line line) const -> unsigned;
-    auto strip(Line line, unsigned columns) const -> Line;
+    auto trim(Line line) const noexcept(! rstd::panic_::can_unwind) -> Line;
+    auto indentation(Line line) const noexcept(! rstd::panic_::can_unwind) -> unsigned;
+    auto strip(Line line, unsigned columns) const noexcept(! rstd::panic_::can_unwind) -> Line;
     auto unicode_punctuation(rstd::Char cp) -> bool;
     void blocks(Vec<Line> lines, NodeId parent, usize depth);
     void inlines(NodeId parent, const MappedText& content, Offset begin, Offset end, usize depth);

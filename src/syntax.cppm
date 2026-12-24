@@ -9,7 +9,7 @@ using Offset = rstd::size_t;
 struct ScanBudget {
     Offset remaining;
     bool   exhausted {};
-    auto   consume(Offset amount = 1) -> bool {
+    auto   consume(Offset amount = 1) noexcept -> bool {
         if (exhausted || amount > remaining) {
             exhausted = true;
             return false;
@@ -18,26 +18,27 @@ struct ScanBudget {
         return true;
     }
 };
-inline auto byte(ref<str> text, Offset at) -> unsigned {
+inline auto byte(ref<str> text, Offset at) noexcept(! rstd::panic_::can_unwind) -> unsigned {
     return at < text.len().to_primitive() ? text.as_bytes()[usize(at)].to_primitive() : 0;
 }
-inline auto cut(ref<str> text, Offset begin, Offset end) -> ref<str> {
+inline auto cut(ref<str> text, Offset begin, Offset end) noexcept(! rstd::panic_::can_unwind)
+    -> ref<str> {
     return text->get(usize(begin), usize(end)).unwrap();
 }
-inline auto space(unsigned value) -> bool {
+inline auto space(unsigned value) noexcept -> bool {
     return value == ' ' || value == '\t';
 }
-inline auto whitespace(unsigned value) -> bool {
+inline auto whitespace(unsigned value) noexcept -> bool {
     return space(value) || value == '\n' || value == '\r';
 }
-inline auto punctuation(unsigned value) -> bool {
+inline auto punctuation(unsigned value) noexcept -> bool {
     return (value >= 33 && value <= 47) || (value >= 58 && value <= 64) ||
            (value >= 91 && value <= 96) || (value >= 123 && value <= 126);
 }
-inline auto ascii_letter(unsigned value) -> bool {
+inline auto ascii_letter(unsigned value) noexcept -> bool {
     return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
 }
-inline auto digit(unsigned value) -> bool {
+inline auto digit(unsigned value) noexcept -> bool {
     return value >= '0' && value <= '9';
 }
 inline auto
@@ -58,7 +59,8 @@ struct MappedText {
     String     text;
     Vec<usize> offsets;
     Vec<usize> ends;
-    auto       span(Offset begin, Offset end) const -> rstd::parse::Span;
+    auto       span(Offset begin, Offset end) const noexcept(! rstd::panic_::can_unwind)
+        -> rstd::parse::Span;
 };
 struct Line {
     Offset   begin {}, end {}, next {};

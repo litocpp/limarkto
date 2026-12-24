@@ -139,10 +139,10 @@ public:
     Document(Document&&) noexcept                           = default;
     auto        operator=(Document&&) noexcept -> Document& = default;
     static auto parse(String source, ParseOptions options = {}) -> Result<Document, ParseError>;
-    auto        source() const [[clang::lifetimebound]] -> ref<str> { return source_.as_str(); }
-    auto        root() const -> NodeHandle { return handle(NodeId {}); }
-    auto        node_count() const -> usize { return nodes_.len(); }
-    auto        handle(NodeId id) const -> NodeHandle {
+    auto source() const noexcept [[clang::lifetimebound]] -> ref<str> { return source_.as_str(); }
+    auto root() const -> NodeHandle { return handle(NodeId {}); }
+    auto node_count() const -> usize { return nodes_.len(); }
+    auto handle(NodeId id) const -> NodeHandle {
         return NodeHandle(identity_.as_ptr().as_raw_ptr(), id);
     }
     auto node(NodeHandle handle) const [[clang::lifetimebound]] -> Option<ref<Node>> {

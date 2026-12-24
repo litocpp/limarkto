@@ -3,6 +3,8 @@ import limarkto;
 using namespace rstd::prelude;
 using namespace rstd::literals;
 
+static_assert(noexcept(rstd::mtp::declval<const limarkto::Document&>().source()));
+
 TEST(Parser, ResolvesForwardReferencesAndIgnoresCodeAndHtmlBlocks) {
     auto source =
         "中文\t![Image][pic]\n\n[pic]: ../images/a.png\n\n```md\n![Not image](missing.png)\n```\n\n<div>\n![also not](missing)\n</div>\n"_str;

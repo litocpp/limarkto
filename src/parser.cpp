@@ -5,11 +5,12 @@ using namespace rstd::literals;
 
 namespace limarkto
 {
-auto MappedText::span(Offset begin, Offset end) const -> SourceSpan {
+auto MappedText::span(Offset begin, Offset end) const noexcept(! rstd::panic_::can_unwind)
+    -> SourceSpan {
     if (begin == end) return { offsets[usize(begin)], offsets[usize(begin)] };
     return { offsets[usize(begin)], ends[usize(end - 1)] };
 }
-auto Parser::tick(Offset amount) -> bool {
+auto Parser::tick(Offset amount) noexcept(! rstd::panic_::can_unwind) -> bool {
     if (error_) return false;
     if (! budget_.consume(amount)) {
         error_ = Some(ParseError::WorkLimit(document_.options_.max_work));
@@ -17,7 +18,8 @@ auto Parser::tick(Offset amount) -> bool {
     }
     return true;
 }
-auto Parser::add(NodeKind kind, SourceSpan span, NodeId parent) -> NodeId {
+auto Parser::add(NodeKind kind, SourceSpan span, NodeId parent) noexcept(! rstd::panic_::can_unwind)
+    -> NodeId {
     if (document_.nodes_.len() >= document_.options_.max_nodes) {
         error_ = Some(ParseError::NodeLimit(document_.options_.max_nodes));
         return {};
@@ -31,17 +33,17 @@ auto Parser::add(NodeKind kind, SourceSpan span, NodeId parent) -> NodeId {
     get(parent).children.push(NodeId(id));
     return id;
 }
-auto Parser::trim(Line line) const -> Line {
+auto Parser::trim(Line line) const noexcept(! rstd::panic_::can_unwind) -> Line {
     while (line.end > line.begin && space(byte(source(), line.end - 1))) --line.end;
     return line;
 }
-auto Parser::indentation(Line line) const -> unsigned {
+auto Parser::indentation(Line line) const noexcept(! rstd::panic_::can_unwind) -> unsigned {
     auto column = line.column + line.padding;
     for (auto i = line.begin; i < line.end && space(byte(source(), i)); ++i)
         column += byte(source(), i) == '\t' ? 4 - column % 4 : 1;
     return column - line.column;
 }
-auto Parser::strip(Line line, unsigned columns) const -> Line {
+auto Parser::strip(Line line, unsigned columns) const noexcept(! rstd::panic_::can_unwind) -> Line {
     auto remaining = columns;
     auto column    = line.column;
     if (line.padding) {
