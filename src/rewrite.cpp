@@ -6,9 +6,8 @@ namespace limarkto
 {
 static auto escaped_target(ref<str> target, bool title) -> String {
     String result;
-    auto   chars = target->chars();
-    for (auto cp = chars.next(); cp.is_some(); cp = chars.next()) {
-        auto c = cp->to_primitive();
+    for (auto cp : target->chars()) {
+        auto c = cp.to_primitive();
         if (c == '&')
             result.push_str("&amp;"_str);
         else if (c == '<')
@@ -22,7 +21,7 @@ static auto escaped_target(ref<str> target, bool title) -> String {
         else if ((title && c == '"') || c < 32 || c == 127)
             result.push_str(rstd::format("&#{};", static_cast<unsigned>(c)).as_str());
         else
-            result.push(*cp);
+            result.push(cp);
     }
     return result;
 }

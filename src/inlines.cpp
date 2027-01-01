@@ -255,10 +255,9 @@ void Parser::inlines(NodeId            parent,
             literal(copied, at);
             auto   id = add(NodeKind::Code, content.span(at, close + count), parent);
             String code;
-            auto   chars = cut(text, at + count, close)->chars();
             bool   non_space {};
-            for (auto cp = chars.next(); cp.is_some(); cp = chars.next()) {
-                auto value = cp->to_primitive();
+            for (auto cp : cut(text, at + count, close)->chars()) {
+                auto value = cp.to_primitive();
                 if (value == '\n') value = ' ';
                 if (value != ' ') non_space = true;
                 code.push(char32_t(value ? value : 0xfffd));
@@ -326,9 +325,9 @@ void Parser::inlines(NodeId            parent,
                         valid = false;
                 }
                 if (valid && label_end - label_begin <= 4 * 999) {
-                    auto     chars = cut(text, label_begin, label_end)->chars();
                     unsigned count {};
-                    for (auto cp = chars.next(); cp.is_some(); cp = chars.next()) {
+                    for ([[maybe_unused]]
+                         auto cp : cut(text, label_begin, label_end)->chars()) {
                         if (! tick()) return;
                         if (++count > 999) {
                             valid = false;

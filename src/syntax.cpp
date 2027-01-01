@@ -51,9 +51,8 @@ static auto named_entity(ref<str> name) -> Option<ref<str>> {
 auto literal_text(ref<str> text) -> String {
     if (! text->contains("\0"_str)) return String::make(text);
     String result;
-    auto   chars = text->chars();
-    for (auto cp = chars.next(); cp.is_some(); cp = chars.next())
-        result.push(cp->to_primitive() ? *cp : rstd::Char::REPLACEMENT_CHARACTER);
+    for (auto cp : text->chars())
+        result.push(cp.to_primitive() ? cp : rstd::Char::REPLACEMENT_CHARACTER);
     return result;
 }
 auto decode(ref<str> text) -> String {
@@ -125,17 +124,10 @@ auto decode(ref<str> text) -> String {
 }
 auto normalize_label(ref<str> text) -> String {
     String result;
-    bool   pending_space = false;
-    auto   folded        = liunicode::case_fold_utf8(text).unwrap();
-    auto   chars         = folded.as_str()->chars();
-    for (auto cp = chars.next(); cp.is_some(); cp = chars.next()) {
-        if (cp->is_whitespace()) {
-            if (! result.is_empty()) pending_space = true;
-        } else {
-            if (pending_space) result.push_ascii(' ');
-            pending_space = false;
-            result.push(*cp);
-        }
+    auto   folded = liunicode::case_fold_utf8(text).unwrap();
+    for (auto word : folded.as_str().split_whitespace()) {
+        if (! result.is_empty()) result.push_ascii(' ');
+        result.push_str(word);
     }
     return result;
 }

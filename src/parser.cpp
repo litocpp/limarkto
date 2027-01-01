@@ -74,17 +74,15 @@ auto Parser::mapped(slice<Line> lines) -> MappedText {
         }
         auto text = cut(source(), line.begin, line.end);
         if (text->contains("\0"_str)) {
-            auto chars    = text->chars();
-            auto position = line.begin;
-            for (auto cp = chars.next(); cp.is_some(); cp = chars.next()) {
-                auto original_width = cp->len_utf8().to_primitive();
-                auto value          = cp->to_primitive() ? *cp : rstd::Char::REPLACEMENT_CHARACTER;
+            for (auto [offset, cp] : text->char_indices()) {
+                auto position       = line.begin + offset.to_primitive();
+                auto original_width = cp.len_utf8().to_primitive();
+                auto value          = cp.to_primitive() ? cp : rstd::Char::REPLACEMENT_CHARACTER;
                 result.text.push(value);
                 for (Offset j {}; j < value.len_utf8().to_primitive(); ++j) {
                     result.offsets.push(usize(position + (original_width == 1 ? 0 : j)));
                     result.ends.push(usize(position + (original_width == 1 ? 1 : j + 1)));
                 }
-                position += original_width;
             }
         } else {
             result.text.push_str(text);
