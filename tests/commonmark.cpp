@@ -18,7 +18,7 @@ auto escape(ref<str> text, bool url = false) -> String {
             rstd::byte bytes[4];
             auto       length = cp->encode_utf8(bytes);
             for (usize i {}; i < length; ++i) {
-                auto b = static_cast<unsigned>(bytes[i.to_primitive()]);
+                auto b = static_cast<unsigned char>(slice<rstd::byte>::from_array(bytes)[i]);
                 output.push_ascii('%');
                 output.push_ascii(hex[b >> 4]);
                 output.push_ascii(hex[b & 15]);

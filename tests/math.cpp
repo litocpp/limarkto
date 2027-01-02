@@ -24,14 +24,14 @@ TEST(Math, DefaultIsDisabledAndCodeIsLiteral) {
     EXPECT_EQ(count_kind(code, limarkto::NodeKind::Math), 0u);
 }
 TEST(Math, InlineDelimiterRunsPreserveTexAndOriginalRanges) {
-    auto     doc = parse_math("中文 $ x_1 &amp; \\alpha $ and $$a$b$$ then $a\nb$."_str);
-    unsigned found {};
-    ref<str> expected[] { "x_1 &amp; \\alpha"_str, "a$b"_str, "a\nb"_str };
+    auto               doc = parse_math("中文 $ x_1 &amp; \\alpha $ and $$a$b$$ then $a\nb$."_str);
+    unsigned           found {};
+    array<ref<str>, 3> expected { "x_1 &amp; \\alpha"_str, "a$b"_str, "a\nb"_str };
     for (usize i {}; i < doc.node_count(); ++i) {
         auto node = doc.node(doc.handle({ i })).unwrap();
         if (node->kind != limarkto::NodeKind::InlineMath) continue;
         ASSERT_LT(found, 3u);
-        EXPECT_EQ(node->literal.as_str(), expected[found++]);
+        EXPECT_EQ(node->literal.as_str(), expected[usize(found++)]);
         EXPECT_TRUE(doc.text(node->span).unwrap()->starts_with("$"_str));
     }
     EXPECT_EQ(found, 3u);

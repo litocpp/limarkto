@@ -31,6 +31,7 @@ TEST(Document, RejectsInvalidEncodingAndBoundsBeforeReturningATree) {
     options           = {};
     options.max_depth = usize();
     EXPECT_TRUE(limarkto::parse(String::make("x"_str), options).unwrap_err().is_InvalidOptions());
-    auto invalid = String::from_utf8_unchecked(Vec<u8>::from("\xff"_bytes));
+    String invalid;
+    [[unsafe]] { invalid = String::from_utf8_unchecked(Vec<u8>::from("\xff"_bytes)); }
     EXPECT_TRUE(limarkto::parse(rstd::move(invalid)).unwrap_err().is_InvalidInput());
 }

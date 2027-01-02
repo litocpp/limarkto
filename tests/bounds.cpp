@@ -30,9 +30,9 @@ TEST(Bounds, FailedHtmlAndDestinationScansConsumeTheSharedBudget) {
 }
 
 TEST(Bounds, SmallDeterministicInputsKeepRangesAndRewriteSemantics) {
-    constexpr char alphabet[] = "ab  \n\r\t[]()!<>`*_~|&;:#'=\\/012";
-    unsigned       state      = 13579;
-    auto           random     = [&] {
+    auto     alphabet = "ab  \n\r\t[]()!<>`*_~|&;:#'=\\/012"_bytes;
+    unsigned state    = 13579;
+    auto     random   = [&] {
         state ^= state << 13;
         state ^= state >> 17;
         state ^= state << 5;
@@ -42,7 +42,7 @@ TEST(Bounds, SmallDeterministicInputsKeepRangesAndRewriteSemantics) {
         String source;
         auto   size = random() % 256;
         for (unsigned i {}; i < size; ++i)
-            source.push_ascii(alphabet[random() % (sizeof(alphabet) - 1)]);
+            source.push_ascii(alphabet[usize(random()) % alphabet.len()].to_primitive());
         if (sample % 3 == 0) source.push_str("中 ![x](image)\n"_str);
         limarkto::ParseOptions options;
         options.max_work  = usize(200000);

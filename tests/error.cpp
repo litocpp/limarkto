@@ -3,6 +3,10 @@ import limarkto;
 using namespace rstd::prelude;
 using namespace rstd::literals;
 
+static auto invalid_input(slice<u8> bytes) -> String {
+    [[unsafe]] { return String::from_utf8_unchecked(Vec<u8>::from(bytes)); }
+}
+
 static_assert(rstd::Impled<limarkto::ParseError, rstd::error::Error>);
 static_assert(rstd::Impled<limarkto::RewriteError, rstd::error::Error>);
 
@@ -57,9 +61,8 @@ TEST(Error, EveryRewriteVariantSupportsDisplayAndDebug) {
 
 TEST(Error, InvalidInputRetainsUtf8CauseThroughTypeErasure) {
     for (bool incomplete : array<bool, 2> { false, true }) {
-        auto bytes = incomplete ? "ok\xe2\x82"_bytes : "ok\xff"_bytes;
-        auto failure =
-            limarkto::parse(String::from_utf8_unchecked(Vec<u8>::from(bytes))).unwrap_err();
+        auto bytes   = incomplete ? "ok\xe2\x82"_bytes : "ok\xff"_bytes;
+        auto failure = limarkto::parse(invalid_input(bytes)).unwrap_err();
         ASSERT_TRUE(failure.is_InvalidInput());
         EXPECT_EQ(failure.as_InvalidInput().cause.valid_up_to(), usize(2));
         auto erased = Box<rstd::dyn<rstd::error::Error>>::make(rstd::move(failure));
@@ -128,8 +131,7 @@ TEST(Error, RewriteReportsReplacementIndexAndOutputLimitWithoutChangingSource) {
     ASSERT_TRUE(failure.is_InvalidTarget());
     EXPECT_EQ(failure.as_InvalidTarget().replacement, usize(1));
 
-    edits[usize(1)] = { images[usize(1)].node,
-                        String::from_utf8_unchecked(Vec<u8>::from("\xff"_bytes)) };
+    edits[usize(1)] = { images[usize(1)].node, invalid_input("\xff"_bytes) };
     failure         = doc.rewrite_images(edits.as_slice()).unwrap_err();
     ASSERT_TRUE(failure.is_InvalidTarget());
     EXPECT_EQ(failure.as_InvalidTarget().replacement, usize(1));
